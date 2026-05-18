@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="en">
+<head>
+    <meta charset="UTF-8"/>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+    <title>Reservation confirmed</title>
+</head>
+<body style="margin:0;padding:0;background-color:#edf2f7;font-family:'Segoe UI',Helvetica,Arial,sans-serif;">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background-color:#edf2f7;padding:32px 16px;">
+    <tr>
+        <td align="center">
+            <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;background-color:#ffffff;border-radius:12px;overflow:hidden;box-shadow:0 4px 24px rgba(26,54,93,0.12);">
+                <tr>
+                    <td style="background:linear-gradient(135deg,#1a365d 0%,#2c5282 100%);padding:28px 32px;text-align:center;">
+                        <p style="margin:0 0 6px 0;font-size:13px;letter-spacing:2px;text-transform:uppercase;color:#90cdf4;">GG Gaming Lounge</p>
+                        <h1 style="margin:0;font-size:26px;font-weight:700;color:#ffffff;">You're booked!</h1>
+                    </td>
+                </tr>
+                <tr>
+                    <td style="padding:28px 32px 8px 32px;">
+                        <p style="margin:0 0 16px 0;font-size:16px;color:#2d3748;">Hi <strong th:text="${customerName}">Player</strong>,</p>
+                        <p style="margin:0 0 24px 0;font-size:15px;line-height:1.6;color:#4a5568;">
+                            Your session is confirmed. We can't wait to see you — here's everything you need.
+                        </p>
+                    </td>
+                </tr>
+                <tr>
+                    <td style="padding:0 32px 24px 32px;">
+                        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background-color:#f7fafc;border-radius:8px;border:1px solid #e2e8f0;">
+                            <tr>
+                                <td style="padding:20px 24px;">
+                                    <p style="margin:0 0 4px 0;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.5px;color:#718096;">Booking</p>
+                                    <p style="margin:0 0 16px 0;font-size:18px;font-weight:600;color:#1a365d;" th:text="${bookingLabel}">Room / Device</p>
+                                    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="font-size:14px;color:#2d3748;">
+                                        <tr>
+                                            <td style="padding:6px 0;color:#718096;width:40%;">Reservation</td>
+                                            <td style="padding:6px 0;font-weight:600;" th:text="'#' + ${reservationId}">#1</td>
+                                        </tr>
+                                        <tr>
+                                            <td style="padding:6px 0;color:#718096;">Session</td>
+                                            <td style="padding:6px 0;" th:text="${sessionWindow}">Time window</td>
+                                        </tr>
+                                        <tr>
+                                            <td style="padding:6px 0;color:#718096;">Duration</td>
+                                            <td style="padding:6px 0;" th:text="${totalHours} + ' hr(s)'">2 hr(s)</td>
+                                        </tr>
+                                        <tr>
+                                            <td style="padding:6px 0;color:#718096;">Total</td>
+                                            <td style="padding:6px 0;font-size:16px;font-weight:700;color:#1a365d;" th:text="${totalPriceFormatted}">$0.00</td>
+                                        </tr>
+                                        <tr>
+                                            <td style="padding:6px 0;color:#718096;vertical-align:top;">Payment</td>
+                                            <td style="padding:6px 0;">
+                                                <span th:if="${paymentPaid}" style="display:inline-block;padding:4px 10px;background-color:#c6f6d5;color:#22543d;border-radius:4px;font-size:13px;font-weight:600;">Paid</span>
+                                                <span th:if="${paymentCashPending}" style="display:inline-block;padding:4px 10px;background-color:#feebc8;color:#744210;border-radius:4px;font-size:13px;font-weight:600;">Pay at desk</span>
+                                                <span th:if="${paymentPending}" style="display:inline-block;padding:4px 10px;background-color:#e2e8f0;color:#4a5568;border-radius:4px;font-size:13px;font-weight:600;">Pending</span>
+                                                <p th:if="${paymentCashPending}" style="margin:8px 0 0 0;font-size:13px;color:#744210;line-height:1.5;">Please pay at the front desk before your session starts.</p>
+                                                <p th:if="${paymentPaid and paymentBalanceCredit}" style="margin:8px 0 0 0;font-size:13px;color:#4a5568;">Charged to your lounge balance.</p>
+                                            </td>
+                                        </tr>
+                                    </table>
+                                </td>
+                            </tr>
+                        </table>
+                    </td>
+                </tr>
+                <tr>
+                    <td style="padding:0 32px 24px 32px;">
+                        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background-color:#ebf8ff;border-radius:8px;border-left:4px solid #3182ce;">
+                            <tr>
+                                <td style="padding:16px 20px;">
+                                    <p style="margin:0 0 4px 0;font-size:12px;font-weight:700;text-transform:uppercase;color:#2b6cb0;">Arrive by</p>
+                                    <p style="margin:0 0 6px 0;font-size:17px;font-weight:600;color:#1a365d;" th:text="${arriveByFormatted}">Time</p>
+                                    <p style="margin:0;font-size:13px;color:#4a5568;" th:text="'We recommend at least ' + ${arrivalMinutesBefore} + ' minutes before your session starts.'">Arrival tip</p>
+                                </td>
+                            </tr>
+                        </table>
+                    </td>
+                </tr>
+                <tr>
+                    <td style="padding:0 32px 24px 32px;">
+                        <p style="margin:0 0 12px 0;font-size:13px;font-weight:700;text-transform:uppercase;letter-spacing:0.5px;color:#718096;">House rules</p>
+                        <ul style="margin:0;padding:0 0 0 20px;font-size:14px;line-height:1.7;color:#4a5568;">
+                            <li>Arrive on time — late arrival does not extend your session.</li>
+                            <li>Treat equipment and other guests with respect.</li>
+                            <li>No outside food or drinks near gaming stations unless staff allows it.</li>
+                            <li>Tell staff when you are ready to end your session.</li>
+                        </ul>
+                    </td>
+                </tr>
+                <tr>
+                    <td style="padding:0 32px 28px 32px;">
+                        <p style="margin:0;font-size:13px;color:#718096;line-height:1.6;">
+                            Your final invoice PDF will be emailed when your session ends. Questions? Reply to this email or contact the lounge.
+                        </p>
+                    </td>
+                </tr>
+                <tr>
+                    <td style="padding:20px 32px;background-color:#f7fafc;border-top:1px solid #e2e8f0;text-align:center;">
+                        <p style="margin:0;font-size:12px;color:#a0aec0;">GG Gaming Lounge • Game on!</p>
+                    </td>
+                </tr>
+            </table>
+        </td>
+    </tr>
+</table>
+</body>
+</html>

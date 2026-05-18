@@ -1,0 +1,8 @@
+# Optional — copy to application-local.properties (gitignored)
+
+ULTRAMSG_INSTANCE_ID=
+ULTRAMSG_TOKEN=
+MAIL_USERNAME=
+MAIL_PASSWORD=
+OPENAI_API_KEY=
+OPINE_API_KEY=

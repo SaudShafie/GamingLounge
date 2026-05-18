@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8"/>
+    <style>
+        @page { size: A4; margin: 20mm; }
+        body {
+            font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif;
+            color: #333333;
+            font-size: 14px;
+            line-height: 1.4;
+            margin: 0;
+            padding: 0;
+        }
+        .invoice-header {
+            border-bottom: 2px solid #e2e8f0;
+            padding-bottom: 20px;
+            margin-bottom: 30px;
+        }
+        .layout-table { width: 100%; border-collapse: collapse; }
+        .layout-table td { vertical-align: top; }
+        .text-right { text-align: right; }
+        .title {
+            font-size: 28px;
+            font-weight: bold;
+            color: #1a365d;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            margin: 0 0 10px 0;
+        }
+        .company-name { font-size: 18px; font-weight: bold; color: #2d3748; }
+        .meta-label { font-weight: bold; color: #4a5568; }
+        .billing-section { margin-bottom: 30px; }
+        .section-title {
+            font-size: 12px;
+            font-weight: bold;
+            color: #718096;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            margin-bottom: 8px;
+        }
+        .items-table { width: 100%; border-collapse: collapse; margin-bottom: 30px; }
+        .items-table th {
+            background-color: #f7fafc;
+            color: #4a5568;
+            font-weight: bold;
+            text-align: left;
+            padding: 12px;
+            border-bottom: 2px solid #edf2f7;
+            font-size: 12px;
+            text-transform: uppercase;
+        }
+        .items-table td {
+            padding: 12px;
+            border-bottom: 1px solid #edf2f7;
+            color: #2d3748;
+        }
+        .summary-container { width: 45%; margin-left: auto; margin-top: 20px; }
+        .summary-table { width: 100%; border-collapse: collapse; }
+        .summary-table td { padding: 8px 0; }
+        .total-row {
+            font-size: 18px;
+            font-weight: bold;
+            color: #1a365d;
+            border-top: 2px solid #e2e8f0;
+        }
+        .total-row td { padding-top: 12px; }
+        .footer {
+            margin-top: 48px;
+            text-align: center;
+            font-size: 11px;
+            color: #a0aec0;
+            border-top: 1px solid #edf2f7;
+            padding-top: 10px;
+        }
+        .detail-line { color: #4a5568; margin-top: 4px; font-size: 13px; }
+    </style>
+</head>
+<body>
+
+    <div class="invoice-header">
+        <table class="layout-table">
+            <tr>
+                <td>
+                    <div class="company-name">GG Gaming Lounge</div>
+                    <div style="color: #718096; font-size: 12px; margin-top: 5px;">
+                        Main Arena Street, Sector 7<br/>
+                        support@gaminglounge.com
+                    </div>
+                </td>
+                <td class="text-right">
+                    <h1 class="title">Invoice</h1>
+                    <div style="font-size: 13px; color: #4a5568;">
+                        <span class="meta-label">Invoice #:</span> <span th:text="${invoice.invoiceNumber}">INV-1</span><br/>
+                        <span class="meta-label">Date:</span> <span th:text="${issuedAtFormatted}">2026-01-01</span>
+                    </div>
+                </td>
+            </tr>
+        </table>
+    </div>
+
+    <div class="billing-section">
+        <div class="section-title">Bill to</div>
+        <div style="font-size: 16px; font-weight: bold; color: #2d3748;" th:text="${customerName}">Customer</div>
+        <div class="detail-line" th:if="${customerEmail != null}" th:text="${customerEmail}">email@example.com</div>
+    </div>
+
+    <div class="billing-section" th:if="${hasServedBy}">
+        <div class="section-title">Served by</div>
+        <div style="font-size: 15px; font-weight: bold; color: #2d3748;" th:text="${servedByName}">Staff name</div>
+    </div>
+
+    <div class="billing-section">
+        <div class="section-title">Reservation</div>
+        <div style="font-size: 15px; font-weight: bold; color: #2d3748;">
+            Reservation #<span th:text="${invoice.reservationId}">1</span>
+        </div>
+        <div class="detail-line" th:text="${bookingDescription}">Booking</div>
+        <div class="detail-line">
+            Session: <span th:text="${sessionStartFormatted}">start</span> – <span th:text="${sessionEndFormatted}">end</span>
+        </div>
+        <div class="detail-line">Duration: <span th:text="${totalHours}">2</span> hour(s)</div>
+        <div class="detail-line">
+            Payment: <span th:text="${paymentMethodLabel}">Balance</span> — <span th:text="${paymentStatusLabel}">Paid</span>
+        </div>
+    </div>
+
+    <table class="items-table">
+        <thead>
+            <tr>
+                <th>Description</th>
+                <th class="text-right" style="width: 22%;">Amount</th>
+            </tr>
+        </thead>
+        <tbody>
+            <tr>
+                <td th:text="${lineItemDescription}">Gaming session</td>
+                <td class="text-right" th:text="${subtotalFormatted}">$0.00</td>
+            </tr>
+            <tr th:if="${hasMembershipDiscount}">
+                <td>Membership discount (<span th:text="${membershipDiscountPercent}">0</span>%)</td>
+                <td class="text-right" th:text="${membershipDiscountFormatted}">-$0.00</td>
+            </tr>
+            <tr th:if="${hasCouponDiscount}">
+                <td>Coupon discount (<span th:text="${couponDiscountPercent}">0</span>%)</td>
+                <td class="text-right" th:text="${couponDiscountFormatted}">-$0.00</td>
+            </tr>
+            <tr th:each="snack : ${snackLines}">
+                <td th:text="${snack.description}">Snack × 1</td>
+                <td class="text-right" th:text="${snack.total}">$0.00</td>
+            </tr>
+            <tr th:if="${hasAward}" style="background-color: #f0fff4;">
+                <td th:text="${awardDescription}">Loyalty award</td>
+                <td class="text-right">Next visit</td>
+            </tr>
+        </tbody>
+    </table>
+
+    <div th:if="${hasAwardCoupon}" style="margin-top: 12px; padding: 14px; background-color: #f0fff4; border: 1px solid #9ae6b4; border-radius: 8px;">
+        <p style="margin: 0 0 8px 0; font-weight: bold; color: #276749;">Free snack voucher — redeem on your next visit</p>
+        <p style="margin: 0 0 4px 0;">Code: <strong th:text="${awardCouponCode}">GG-1-SNACK-XXXXXX</strong></p>
+        <p style="margin: 0; font-size: 12px; color: #4a5568;">Valid until <span th:text="${awardCouponValidUntil}">date</span>. Present this invoice or code at the snack counter. Not valid for session booking discounts.</p>
+    </div>
+
+    <div class="summary-container">
+        <table class="summary-table">
+            <tr>
+                <td style="color: #718096;">Session total:</td>
+                <td class="text-right" th:text="${sessionTotalFormatted}">$0.00</td>
+            </tr>
+            <tr th:if="${hasSnacks}">
+                <td style="color: #718096;">Snacks:</td>
+                <td class="text-right" th:text="${snacksTotalFormatted}">$0.00</td>
+            </tr>
+            <tr>
+                <td style="color: #718096;">Tax:</td>
+                <td class="text-right" th:text="${taxFormatted}">$0.00</td>
+            </tr>
+            <tr class="total-row">
+                <td>Total paid:</td>
+                <td class="text-right" th:text="${totalAmountFormatted}">$0.00</td>
+            </tr>
+        </table>
+    </div>
+
+    <div class="footer">
+        Thank you for playing at GG Gaming Lounge • Game on!
+    </div>
+
+</body>
+</html>

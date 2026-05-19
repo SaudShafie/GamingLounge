@@ -38,11 +38,7 @@ public class CouponController {
     public ResponseEntity<?> add(
             @PathVariable Integer staffUserId,
             @PathVariable(required = false) String message,
-            @RequestBody @Valid Coupon coupon,
-            Errors errors) {
-        if (errors.hasErrors()) {
-            return ResponseEntity.status(400).body(new ApiResponse(errors.getFieldError().getDefaultMessage()));
-        }
+            @RequestBody @Valid Coupon coupon) {
         return ResponseEntity.status(200).body(couponService.createCouponForUser(staffUserId, coupon, message));
     }
 
@@ -71,11 +67,7 @@ public class CouponController {
     public ResponseEntity<?> update(
             @PathVariable Integer id,
             @PathVariable Integer staffUserId,
-            @RequestBody @Valid Coupon coupon,
-            Errors errors) {
-        if (errors.hasErrors()) {
-            return ResponseEntity.status(400).body(new ApiResponse(errors.getFieldError().getDefaultMessage()));
-        }
+            @RequestBody @Valid Coupon coupon) {
         couponService.updateCoupon(id, staffUserId, coupon);
         return ResponseEntity.status(200).body(new ApiResponse("Coupon is updated"));
     }

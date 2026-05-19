@@ -24,11 +24,7 @@ public class DeviceController {
     @PostMapping("/staff/{staffUserId}/add-device")
     public ResponseEntity<?> add(
             @PathVariable Integer staffUserId,
-            @RequestBody @Valid Device device,
-            Errors errors) {
-        if (errors.hasErrors()) {
-            return ResponseEntity.status(400).body(new ApiResponse(errors.getFieldError().getDefaultMessage()));
-        }
+            @RequestBody @Valid Device device) {
         deviceService.addDevice(staffUserId, device);
         return ResponseEntity.status(200).body(new ApiResponse("New device is added"));
     }
@@ -37,11 +33,7 @@ public class DeviceController {
     public ResponseEntity<?> update(
             @PathVariable Integer id,
             @PathVariable Integer staffUserId,
-            @RequestBody @Valid Device device,
-            Errors errors) {
-        if (errors.hasErrors()) {
-            return ResponseEntity.status(400).body(new ApiResponse(errors.getFieldError().getDefaultMessage()));
-        }
+            @RequestBody @Valid Device device) {
         deviceService.updateDevice(id, staffUserId, device);
         return ResponseEntity.status(200).body(new ApiResponse("Device is updated"));
     }

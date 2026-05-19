@@ -41,11 +41,7 @@ public class EmployeeController {
             @PathVariable Integer staffUserId,
             @PathVariable String username,
             @PathVariable String password,
-            @RequestBody @Valid Employee employee,
-            Errors errors) {
-        if (errors.hasErrors()) {
-            return ResponseEntity.status(400).body(new ApiResponse(errors.getFieldError().getDefaultMessage()));
-        }
+            @RequestBody @Valid Employee employee) {
         return ResponseEntity.status(200).body(employeeService.hireEmployee(staffUserId, employee, username, password));
     }
 
@@ -53,11 +49,7 @@ public class EmployeeController {
     public ResponseEntity<?> update(
             @PathVariable Integer id,
             @PathVariable Integer staffUserId,
-            @RequestBody @Valid Employee employee,
-            Errors errors) {
-        if (errors.hasErrors()) {
-            return ResponseEntity.status(400).body(new ApiResponse(errors.getFieldError().getDefaultMessage()));
-        }
+            @RequestBody @Valid Employee employee) {
         employeeService.updateEmployee(id, staffUserId, employee);
         return ResponseEntity.status(200).body(new ApiResponse("Employee is updated"));
     }

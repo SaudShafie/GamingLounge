@@ -29,11 +29,7 @@ public class MembershipController {
     @PostMapping("/staff/{staffUserId}/add-membership")
     public ResponseEntity<?> add(
             @PathVariable Integer staffUserId,
-            @RequestBody @Valid Membership membership,
-            Errors errors) {
-        if (errors.hasErrors()) {
-            return ResponseEntity.status(400).body(new ApiResponse(errors.getFieldError().getDefaultMessage()));
-        }
+            @RequestBody @Valid Membership membership) {
         membershipService.addMembership(staffUserId, membership);
         return ResponseEntity.status(200).body(new ApiResponse("New membership is added"));
     }
@@ -42,11 +38,7 @@ public class MembershipController {
     public ResponseEntity<?> update(
             @PathVariable Integer id,
             @PathVariable Integer staffUserId,
-            @RequestBody @Valid Membership membership,
-            Errors errors) {
-        if (errors.hasErrors()) {
-            return ResponseEntity.status(400).body(new ApiResponse(errors.getFieldError().getDefaultMessage()));
-        }
+            @RequestBody @Valid Membership membership) {
         membershipService.updateMembership(id, staffUserId, membership);
         return ResponseEntity.status(200).body(new ApiResponse("Membership is updated"));
     }

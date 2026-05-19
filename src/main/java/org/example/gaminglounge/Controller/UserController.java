@@ -17,10 +17,7 @@ public class UserController {
     private final UserService userService;
 
     @PostMapping({"/register", "/add-user"})
-    public ResponseEntity<?> register(@RequestBody @Valid User user, Errors errors) {
-        if (errors.hasErrors()) {
-            return ResponseEntity.status(400).body(new ApiResponse(errors.getFieldError().getDefaultMessage()));
-        }
+    public ResponseEntity<?> register(@RequestBody @Valid User user) {
         userService.addUser(user);
         return ResponseEntity.status(200).body(new ApiResponse("User registered"));
     }
@@ -34,11 +31,7 @@ public class UserController {
     public ResponseEntity<?> update(
             @PathVariable Integer id,
             @PathVariable Integer staffUserId,
-            @RequestBody @Valid User user,
-            Errors errors) {
-        if (errors.hasErrors()) {
-            return ResponseEntity.status(400).body(new ApiResponse(errors.getFieldError().getDefaultMessage()));
-        }
+            @RequestBody @Valid User user) {
         userService.updateUser(id, staffUserId, user);
         return ResponseEntity.status(200).body(new ApiResponse("User is updated"));
     }

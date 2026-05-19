@@ -24,11 +24,7 @@ public class RoomController {
     @PostMapping("/staff/{staffUserId}/add-room")
     public ResponseEntity<?> add(
             @PathVariable Integer staffUserId,
-            @RequestBody @Valid Room room,
-            Errors errors) {
-        if (errors.hasErrors()) {
-            return ResponseEntity.status(400).body(new ApiResponse(errors.getFieldError().getDefaultMessage()));
-        }
+            @RequestBody @Valid Room room) {
         roomService.addRoom(staffUserId, room);
         return ResponseEntity.status(200).body(new ApiResponse("New room is added"));
     }
@@ -37,11 +33,7 @@ public class RoomController {
     public ResponseEntity<?> update(
             @PathVariable Integer id,
             @PathVariable Integer staffUserId,
-            @RequestBody @Valid Room room,
-            Errors errors) {
-        if (errors.hasErrors()) {
-            return ResponseEntity.status(400).body(new ApiResponse(errors.getFieldError().getDefaultMessage()));
-        }
+            @RequestBody @Valid Room room) {
         roomService.updateRoom(id, staffUserId, room);
         return ResponseEntity.status(200).body(new ApiResponse("Room is updated"));
     }

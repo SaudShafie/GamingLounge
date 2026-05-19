@@ -24,11 +24,7 @@ public class SnackController {
     @PostMapping("/staff/{staffUserId}/add-snack")
     public ResponseEntity<?> add(
             @PathVariable Integer staffUserId,
-            @RequestBody @Valid Snack snack,
-            Errors errors) {
-        if (errors.hasErrors()) {
-            return ResponseEntity.status(400).body(new ApiResponse(errors.getFieldError().getDefaultMessage()));
-        }
+            @RequestBody @Valid Snack snack) {
         snackService.addSnack(staffUserId, snack);
         return ResponseEntity.status(200).body(new ApiResponse("New snack is added"));
     }
@@ -37,11 +33,7 @@ public class SnackController {
     public ResponseEntity<?> update(
             @PathVariable Integer id,
             @PathVariable Integer staffUserId,
-            @RequestBody @Valid Snack snack,
-            Errors errors) {
-        if (errors.hasErrors()) {
-            return ResponseEntity.status(400).body(new ApiResponse(errors.getFieldError().getDefaultMessage()));
-        }
+            @RequestBody @Valid Snack snack) {
         snackService.updateSnack(id, staffUserId, snack);
         return ResponseEntity.status(200).body(new ApiResponse("Snack is updated"));
     }

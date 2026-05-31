@@ -3,8 +3,9 @@ package org.example.gaminglounge.Service;
 import lombok.RequiredArgsConstructor;
 import org.example.gaminglounge.Api.ApiException;
 import org.example.gaminglounge.Model.Employee;
-import org.example.gaminglounge.Model.User;
+import org.example.gaminglounge.Repository.AdminRepository;
 import org.example.gaminglounge.Repository.EmployeeRepository;
+import org.example.gaminglounge.Repository.UserRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.util.StringUtils;
 
@@ -19,7 +20,10 @@ import java.util.Optional;
 public class EmployeeService {
 
     private final EmployeeRepository employeeRepository;
+    private final UserRepository userRepository;
+    private final AdminRepository adminRepository;
     private final UserService userService;
+    private final StaffAuthService staffAuthService;
 
     public List<Employee> getEmployees(Integer staffUserId) {
         userService.requireEmployeeOrAdmin(staffUserId);
@@ -34,16 +38,6 @@ public class EmployeeService {
         return employee;
     }
 
-    public Employee findByUserId(Integer userId) {
-        userService.findUserById(userId);
-        Employee employee = employeeRepository.findByUserId(userId);
-        if (employee == null) {
-            throw new ApiException("No employee profile for user id " + userId);
-        }
-        return employee;
-    }
-
-    // Hire someone: HR record plus login user.
     public Map<String, Object> hireEmployee(
             Integer staffUserId, Employee employee, String username, String password) {
         userService.requireEmployeeOrAdmin(staffUserId);
@@ -54,21 +48,17 @@ public class EmployeeService {
         if (!StringUtils.hasText(password) || password.length() < 6) {
             throw new ApiException("password is required (min 6 characters).");
         }
-        if (employeeRepository.existsByEmail(employee.getEmail())) {
-            throw new ApiException("An employee with this email already exists.");
-        }
+        assertLoginUnique(username, employee.getEmail());
 
-        User login = userService.createStaffUser(username, password, employee);
-        employee.setUserId(login.getId());
-        if (!StringUtils.hasText(employee.getStatus())) {
-            employee.setStatus("ACTIVE");
-        }
+        employee.setUsername(username);
+        employee.setPassword(password);
+        employee.setStatus("ACTIVE");
         employee = employeeRepository.save(employee);
 
         Map<String, Object> result = new LinkedHashMap<>();
         result.put("employee", employee);
-        result.put("userId", login.getId());
-        result.put("message", "Employee hired and login account created.");
+        result.put("employeeId", employee.getId());
+        result.put("message", "Employee hired. Use employee.id as staffUserId on desk APIs.");
         return result;
     }
 
@@ -80,23 +70,23 @@ public class EmployeeService {
                 && !employee.getEmail().equalsIgnoreCase(existing.getEmail())) {
             throw new ApiException("Another employee already uses this email.");
         }
+        if (!employee.getEmail().equalsIgnoreCase(existing.getEmail())
+                && userRepository.findUserByEmail(employee.getEmail()) != null) {
+            throw new ApiException("Email already registered.");
+        }
+        if (!employee.getEmail().equalsIgnoreCase(existing.getEmail())
+                && adminRepository.existsByEmail(employee.getEmail())) {
+            throw new ApiException("Email already registered.");
+        }
 
         existing.setFullName(employee.getFullName());
         existing.setEmail(employee.getEmail());
         existing.setPhoneNumber(employee.getPhoneNumber());
         existing.setSalary(employee.getSalary());
-        existing.setRole(employee.getRole());
         existing.setShiftStart(employee.getShiftStart());
         existing.setShiftEnd(employee.getShiftEnd());
         existing.setHireDate(employee.getHireDate());
-        if (StringUtils.hasText(employee.getStatus())) {
-            existing.setStatus(employee.getStatus());
-        }
         employeeRepository.save(existing);
-
-        if (existing.getUserId() != null) {
-            userService.syncStaffContactFromEmployee(existing);
-        }
     }
 
     public void terminateEmployee(Integer id, Integer staffUserId) {
@@ -110,26 +100,11 @@ public class EmployeeService {
         terminateEmployee(id, staffUserId);
     }
 
-    // Desk staff need an active employee profile; admins do not.
-    public void requireActiveEmployeeProfile(Integer userId, String role) {
-        if ("ADMIN".equals(role)) {
-            return;
-        }
-        Employee employee = employeeRepository.findByUserId(userId);
-        if (employee == null) {
-            throw new ApiException(
-                    "This account has no employee profile. Ask an admin to hire you via POST /employee/add-employee.");
-        }
-        if (!"ACTIVE".equals(employee.getStatus())) {
-            throw new ApiException("Employee profile is not active.");
-        }
-    }
-
-    public Optional<Integer> resolveEmployeeIdForUser(Integer staffUserId) {
-        if (staffUserId == null) {
+    public Optional<Integer> resolveEmployeeIdForStaff(Integer staffId) {
+        if (staffId == null) {
             return Optional.empty();
         }
-        Employee employee = employeeRepository.findByUserId(staffUserId);
+        Employee employee = employeeRepository.readEmployeeById(staffId);
         return employee != null ? Optional.of(employee.getId()) : Optional.empty();
     }
 
@@ -168,37 +143,47 @@ public class EmployeeService {
         return employeeRepository.findAll().stream().filter(this::isOnShift).toList();
     }
 
+    public Map<String, Object> verifyStaffSession(Integer employeeId) {
+        staffAuthService.requireActiveEmployee(employeeId);
+        Employee employee = findEmployeeById(employeeId);
+        Map<String, Object> out = new LinkedHashMap<>();
+        out.put("authorized", true);
+        out.put("accountType", "EMPLOYEE");
+        out.put("employeeId", employee.getId());
+        out.put("username", employee.getUsername());
+        out.put("fullName", employee.getFullName());
+        out.put("employeeStatus", employee.getStatus());
+        out.put("onShift", isOnShift(employee));
+        return out;
+    }
+
+    private void assertLoginUnique(String username, String email) {
+        if (employeeRepository.existsByUsername(username)
+                || adminRepository.existsByUsername(username)
+                || userRepository.findUserByUsername(username) != null) {
+            throw new ApiException("Username already taken.");
+        }
+        if (employeeRepository.existsByEmail(email)
+                || adminRepository.existsByEmail(email)
+                || userRepository.findUserByEmail(email) != null) {
+            throw new ApiException("Email already registered.");
+        }
+    }
+
     private static void validateEmployeeRecord(Employee employee) {
-        if (!"EMPLOYEE".equals(employee.getRole()) && !"ADMIN".equals(employee.getRole())) {
-            throw new ApiException("Employee role must be EMPLOYEE or ADMIN.");
+        if (employee.getFullName() == null || employee.getFullName().isBlank()) {
+            throw new ApiException("fullName is required.");
+        }
+        if (employee.getEmail() == null || employee.getEmail().isBlank()) {
+            throw new ApiException("email is required.");
+        }
+        if (employee.getPhoneNumber() == null || employee.getPhoneNumber().isBlank()) {
+            throw new ApiException("phoneNumber is required.");
         }
         if (employee.getShiftEnd() != null
                 && employee.getShiftStart() != null
                 && employee.getShiftEnd().equals(employee.getShiftStart())) {
             throw new ApiException("shiftStart and shiftEnd cannot be identical.");
         }
-    }
-
-    // Staff login check: valid employee/admin id before other desk actions.
-    public Map<String, Object> verifyStaffSession(Integer staffUserId) {
-        userService.requireEmployeeOrAdmin(staffUserId);
-        User user = userService.findUserById(staffUserId);
-        Map<String, Object> out = new LinkedHashMap<>();
-        out.put("authorized", true);
-        out.put("userId", staffUserId);
-        out.put("username", user.getUsername());
-        out.put("role", user.getRole());
-        Employee employee = employeeRepository.findByUserId(staffUserId);
-        if (employee != null) {
-            out.put("employeeId", employee.getId());
-            out.put("fullName", employee.getFullName());
-            out.put("employeeStatus", employee.getStatus());
-            out.put("onShift", isOnShift(employee));
-        } else if ("ADMIN".equals(user.getRole())) {
-            out.put("employeeId", null);
-            out.put("fullName", user.getUsername());
-            out.put("onShift", true);
-        }
-        return out;
     }
 }

@@ -43,7 +43,5 @@ public class Device {
             columnDefinition = "varchar(20) not null",
             check = @CheckConstraint(
                     constraint = "status IN ('AVAILABLE','RESERVED','IN_USE','MAINTENANCE')"))
-    @NotNull
-    @Pattern(regexp = "^(AVAILABLE|RESERVED|IN_USE|MAINTENANCE)$")
     private String status;
 }

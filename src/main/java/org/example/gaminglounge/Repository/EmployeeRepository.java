@@ -9,9 +9,9 @@ public interface EmployeeRepository extends JpaRepository<Employee, Integer> {
 
     Employee readEmployeeById(Integer id);
 
-    Employee findByUserId(Integer userId);
+    Employee findByUsername(String username);
 
     boolean existsByEmail(String email);
 
-    boolean existsByUserId(Integer userId);
+    boolean existsByUsername(String username);
 }

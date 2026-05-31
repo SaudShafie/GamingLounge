@@ -6,7 +6,6 @@ import org.example.gaminglounge.Api.ApiResponse;
 import org.example.gaminglounge.Model.Membership;
 import org.example.gaminglounge.Service.MembershipService;
 import org.springframework.http.ResponseEntity;
-import org.springframework.validation.Errors;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
@@ -26,20 +25,22 @@ public class MembershipController {
         return ResponseEntity.status(200).body(membershipService.getMemberships(staffUserId));
     }
 
-    @PostMapping("/staff/{staffUserId}/add-membership")
+    @PostMapping("/staff/{staffUserId}/user/{userId}/add-membership")
     public ResponseEntity<?> add(
             @PathVariable Integer staffUserId,
+            @PathVariable Integer userId,
             @RequestBody @Valid Membership membership) {
-        membershipService.addMembership(staffUserId, membership);
+        membershipService.addMembership(staffUserId, userId, membership);
         return ResponseEntity.status(200).body(new ApiResponse("New membership is added"));
     }
 
-    @PutMapping("/{id}/staff/{staffUserId}")
+    @PutMapping("/{id}/user/{userId}/staff/{staffUserId}")
     public ResponseEntity<?> update(
             @PathVariable Integer id,
+            @PathVariable Integer userId,
             @PathVariable Integer staffUserId,
             @RequestBody @Valid Membership membership) {
-        membershipService.updateMembership(id, staffUserId, membership);
+        membershipService.updateMembership(id, staffUserId, userId, membership);
         return ResponseEntity.status(200).body(new ApiResponse("Membership is updated"));
     }
 

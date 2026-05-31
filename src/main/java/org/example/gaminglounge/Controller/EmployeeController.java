@@ -31,9 +31,9 @@ public class EmployeeController {
         return ResponseEntity.status(200).body(employeeService.verifyStaffSession(staffUserId));
     }
 
-    @GetMapping("/by-user/{userId}")
-    public ResponseEntity<?> byUser(@PathVariable Integer userId) {
-        return ResponseEntity.status(200).body(employeeService.findByUserId(userId));
+    @GetMapping("/{id}")
+    public ResponseEntity<?> getById(@PathVariable Integer id) {
+        return ResponseEntity.status(200).body(employeeService.findEmployeeById(id));
     }
 
     @PostMapping("/staff/{staffUserId}/add-employee/{username}/{password}")

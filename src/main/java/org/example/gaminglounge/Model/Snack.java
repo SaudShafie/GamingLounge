@@ -49,7 +49,5 @@ public class Snack {
             columnDefinition = "varchar(20) not null",
             check = @CheckConstraint(
                     constraint = "availability_status IN ('AVAILABLE','OUT_OF_STOCK')"))
-    @NotNull
-    @Pattern(regexp = "^(AVAILABLE|OUT_OF_STOCK)$")
     private String availabilityStatus;
 }

@@ -6,8 +6,6 @@ import org.example.gaminglounge.Service.SnackOrderService;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
-import java.util.Map;
-
 @RestController
 @RequestMapping("/api/v1/snack-order")
 @RequiredArgsConstructor
@@ -20,15 +18,22 @@ public class SnackOrderController {
         return ResponseEntity.status(200).body(snackOrderService.getByReservationId(reservationId));
     }
 
-    @PostMapping("/create")
-    public ResponseEntity<?> create(@RequestBody Map<String, Object> request) {
-        return ResponseEntity.status(200).body(snackOrderService.createSnackOrder(request));
+    @PostMapping("/user/{userId}/snack/{snackId}/quantity/{quantity}")
+    public ResponseEntity<?> createWalkIn(
+            @PathVariable Integer userId,
+            @PathVariable Integer snackId,
+            @PathVariable Integer quantity) {
+        return ResponseEntity.status(200)
+                .body(snackOrderService.createSnackOrder(userId, snackId, quantity, null));
     }
 
-    @PostMapping("/for-reservation/{reservationId}")
+    @PostMapping("/reservation/{reservationId}/snack/{snackId}/quantity/{quantity}")
     public ResponseEntity<?> createForReservation(
-            @PathVariable Integer reservationId, @RequestBody Map<String, Object> request) {
-        return ResponseEntity.status(200).body(snackOrderService.createForReservation(reservationId, request));
+            @PathVariable Integer reservationId,
+            @PathVariable Integer snackId,
+            @PathVariable Integer quantity) {
+        return ResponseEntity.status(200)
+                .body(snackOrderService.createForReservation(reservationId, snackId, quantity));
     }
 
     @DeleteMapping("/{id}/staff/{staffUserId}")

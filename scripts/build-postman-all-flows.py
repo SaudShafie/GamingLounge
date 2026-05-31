@@ -1,13 +1,25 @@
 #!/usr/bin/env python3
-"""Build comprehensive Postman collection on Desktop."""
+"""Build comprehensive Postman collection (repo + Desktop)."""
 import json
 from pathlib import Path
 
-OUT = Path(r"C:\Users\swwds\Desktop\GamingLounge-All-Flows.postman_collection.json")
-ENV = Path(r"C:\Users\swwds\Desktop\GamingLounge-All-Flows.postman_environment.json")
+ROOT = Path(__file__).resolve().parent.parent
+OUT_REPO = ROOT / "postman" / "GamingLounge-All-Flows.postman_collection.json"
+OUT_DESKTOP = Path(r"C:\Users\swwds\Desktop\GamingLounge-All-Flows.postman_collection.json")
+ENV_REPO = ROOT / "postman" / "GamingLounge-All-Flows.postman_environment.json"
+ENV_DESKTOP = Path(r"C:\Users\swwds\Desktop\GamingLounge-All-Flows.postman_environment.json")
 
 B = "{{baseUrl}}/api/v1"
 S = "{{staffUserId}}"
+A = "{{adminId}}"
+
+AUTH_DOC = (
+    "\n\n**Auth (staffUserId in URLs):**\n"
+    "- **Customer** → `users` table; `customerId` = `users.id`\n"
+    "- **Employee** → `employee` table; `staffUserId` = `employee.id` (set in SETUP step 2)\n"
+    "- **Admin** → `admins` table; `adminId` = `admins.id` (set in SETUP step 1)\n"
+    "- Desk routes accept either `employee.id` or `admins.id` as `staffUserId` (same number allowed in both tables)\n"
+)
 
 
 def req(name, method, url, body=None, tests=None, prerequest=None, desc=""):
@@ -92,29 +104,18 @@ SAVE_SNACK_ORDER = [
     "if (j.snackOrder && j.snackOrder.id) pm.collectionVariables.set('snackOrderId', String(j.snackOrder.id));",
 ]
 
-BOOK_BODY_BALANCE = """{
-  "userId": {{customerId}},
-  "deviceId": {{deviceId}},
-  "startTime": "{{startTime}}",
-  "endTime": "{{endTime}}",
-  "paymentMethod": "BALANCE_CREDIT"
-}"""
-
-BOOK_BODY_CASH = """{
-  "userId": {{customerId}},
-  "deviceId": {{deviceId}},
-  "startTime": "{{startTime}}",
-  "endTime": "{{endTime}}",
-  "paymentMethod": "CASH"
-}"""
-
-BOOK_BODY_ROOM = """{
-  "userId": {{customerId}},
-  "roomId": {{roomId}},
-  "startTime": "{{startTime}}",
-  "endTime": "{{endTime}}",
-  "paymentMethod": "BALANCE_CREDIT"
-}"""
+BOOK_URL_DEVICE_BALANCE = (
+    B + "/reservation/user/{{customerId}}/device/{{deviceId}}"
+    + "?startTime={{startTime}}&endTime={{endTime}}&paymentMethod=BALANCE_CREDIT"
+)
+BOOK_URL_DEVICE_CASH = (
+    B + "/reservation/user/{{customerId}}/device/{{deviceId}}"
+    + "?startTime={{startTime}}&endTime={{endTime}}&paymentMethod=CASH"
+)
+BOOK_URL_ROOM_BALANCE = (
+    B + "/reservation/user/{{customerId}}/room/{{roomId}}"
+    + "?startTime={{startTime}}&endTime={{endTime}}&paymentMethod=BALANCE_CREDIT"
+)
 
 REGISTER_SAUD = """{
   "username": "{{customerUsername}}",
@@ -123,7 +124,6 @@ REGISTER_SAUD = """{
   "password": "{{customerPassword}}",
   "totalSpent": 0,
   "balance": 750.00,
-  "role": "CUSTOMER",
   "createdAt": "2026-02-10T14:30:00"
 }"""
 
@@ -134,8 +134,14 @@ MEMBERSHIP_BODY = """{
   "discountPercentage": 15,
   "rewardPoints": 100,
   "startDate": "{{membershipStart}}",
-  "endDate": "{{membershipEnd}}",
-  "userId": {{customerId}}
+  "endDate": "{{membershipEnd}}"
+}"""
+
+COUPON_BODY = """{
+  "couponCode": "SAUD-VISIT-20",
+  "discountPercentage": 20,
+  "minimumPurchase": 25.00,
+  "expirationDate": "2026-12-31"
 }"""
 
 collection = {
@@ -147,6 +153,7 @@ collection = {
             "**Customer:** Saud Shafie | swwdswwd124@gmail.com | +966544110844\n\n"
             "**Start:** Run folder `0 — SETUP` once, then any flow folder (numbered steps).\n\n"
             "**App:** `mvnw spring-boot:run` + optional `application-local.properties` for email/WhatsApp/AI."
+            + AUTH_DOC
         ),
         "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
     },
@@ -156,7 +163,7 @@ collection = {
         {"key": "customerPhone", "value": "+966544110844"},
         {"key": "customerUsername", "value": "saud_shafie"},
         {"key": "customerPassword", "value": "Saud@Gaming2026"},
-        {"key": "adminUserId", "value": "1"},
+        {"key": "adminId", "value": "1"},
         {"key": "staffUserId", "value": "1"},
         {"key": "customerId", "value": ""},
         {"key": "deviceId", "value": "1"},
@@ -193,31 +200,59 @@ items.append(
         "Admin, staff, 1 PC, 1 VIP room, 3 snacks. Required before other folders.",
         [
             req(
-                "Step 1 — Register admin",
+                "Step 1 — Create first admin (single admins row)",
                 "POST",
-                f"{B}/user/register",
-                '{\n  "username": "gg_admin",\n  "email": "admin@gaminglounge.sa",\n  "phoneNumber": "+966500000001",\n  "password": "Admin@GG2026",\n  "totalSpent": 0,\n  "balance": 0,\n  "role": "ADMIN",\n  "createdAt": "2026-01-15T08:00:00"\n}',
-            ),
-            req(
-                "Step 2 — Hire front-desk staff",
-                "POST",
-                f"{B}/employee/staff/{{adminUserId}}/add-employee/desk_faisal/Desk@GG2026",
-                '{\n  "fullName": "Faisal Al-Harbi",\n  "email": "desk@gaminglounge.sa",\n  "phoneNumber": "+966501112233",\n  "salary": 6500.00,\n  "role": "EMPLOYEE",\n  "status": "ACTIVE",\n  "shiftStart": "14:00:00",\n  "shiftEnd": "22:00:00",\n  "hireDate": "2025-11-01"\n}',
+                f"{B}/admin/add-admin/gg_admin/Admin@GG2026",
+                '{\n  "fullName": "Gaming Lounge Admin",\n  "email": "admin@gaminglounge.sa",\n  "phoneNumber": "+966500000001",\n  "createdAt": "2026-01-15T08:00:00"\n}',
                 [
                     "if (pm.response.code === 200) {",
                     "  const j = pm.response.json();",
-                    "  if (j.userId) pm.collectionVariables.set('staffUserId', String(j.userId));",
+                    "  const id = j.adminId || (j.admin && j.admin.id);",
+                    "  if (id) pm.collectionVariables.set('adminId', String(id));",
                     "}",
                 ],
             ),
             req(
-                "Step 3 — Add gaming PC",
-                "POST",
-                f"{B}/device/staff/{S}/add-device",
-                '{\n  "deviceName": "Arena Station 04 — RTX 4080",\n  "deviceType": "PC",\n  "specs": "Intel i7-13700K, 32GB DDR5, RTX 4080, 240Hz",\n  "hourlyPrice": 35.00,\n  "status": "AVAILABLE"\n}',
+                "Step 2 — Verify admin session",
+                "GET",
+                f"{B}/admin/staff/{A}/verify-session",
+                tests=[
+                    "const j = pm.response.json();",
+                    "pm.test('Admin authorized', () => pm.expect(j.authorized).to.eql(true));",
+                    "pm.test('accountType ADMIN', () => pm.expect(j.accountType).to.eql('ADMIN'));",
+                ],
             ),
             req(
-                "Step 4 — List devices → save deviceId",
+                "Step 3 — Hire front-desk staff (employee table only)",
+                "POST",
+                f"{B}/employee/staff/{A}/add-employee/desk_faisal/Desk@GG2026",
+                '{\n  "fullName": "Faisal Al-Harbi",\n  "email": "desk@gaminglounge.sa",\n  "phoneNumber": "+966501112233",\n  "salary": 6500.00,\n  "shiftStart": "14:00:00",\n  "shiftEnd": "22:00:00",\n  "hireDate": "2025-11-01"\n}',
+                [
+                    "if (pm.response.code === 200) {",
+                    "  const j = pm.response.json();",
+                    "  const eid = j.employeeId || (j.employee && j.employee.id);",
+                    "  if (eid) pm.collectionVariables.set('staffUserId', String(eid));",
+                    "}",
+                ],
+            ),
+            req(
+                "Step 4 — Verify employee session",
+                "GET",
+                f"{B}/employee/staff/{S}/verify-session",
+                tests=[
+                    "const j = pm.response.json();",
+                    "pm.test('Employee authorized', () => pm.expect(j.authorized).to.eql(true));",
+                    "pm.test('accountType EMPLOYEE', () => pm.expect(j.accountType).to.eql('EMPLOYEE'));",
+                ],
+            ),
+            req(
+                "Step 5 — Add gaming PC",
+                "POST",
+                f"{B}/device/staff/{S}/add-device",
+                '{\n  "deviceName": "Arena Station 04 — RTX 4080",\n  "deviceType": "PC",\n  "specs": "Intel i7-13700K, 32GB DDR5, RTX 4080, 240Hz",\n  "hourlyPrice": 35.00\n}',
+            ),
+            req(
+                "Step 6 — List devices → save deviceId",
                 "GET",
                 f"{B}/device/get-devices",
                 tests=[
@@ -227,13 +262,13 @@ items.append(
                 ],
             ),
             req(
-                "Step 5 — Add VIP room",
+                "Step 7 — Add VIP room",
                 "POST",
                 f"{B}/room/staff/{S}/add-room",
-                '{\n  "roomName": "VIP Squad Room A",\n  "roomType": "VIP",\n  "capacity": 6,\n  "hourlyPrice": 120.00,\n  "status": "AVAILABLE"\n}',
+                '{\n  "roomName": "VIP Squad Room A",\n  "roomType": "VIP",\n  "capacity": 6,\n  "hourlyPrice": 120.00\n}',
             ),
             req(
-                "Step 6 — List rooms → save roomId",
+                "Step 8 — List rooms → save roomId",
                 "GET",
                 f"{B}/room/get-rooms",
                 tests=[
@@ -243,25 +278,25 @@ items.append(
                 ],
             ),
             req(
-                "Step 7 — Add Coca-Cola",
+                "Step 9 — Add Coca-Cola",
                 "POST",
                 f"{B}/snack/staff/{S}/add-snack",
-                '{\n  "snackName": "Coca-Cola",\n  "category": "DRINKS",\n  "price": 3.50,\n  "quantity": 120,\n  "availabilityStatus": "AVAILABLE"\n}',
+                '{\n  "snackName": "Coca-Cola",\n  "category": "DRINKS",\n  "price": 3.50,\n  "quantity": 120\n}',
             ),
             req(
-                "Step 8 — Add Loaded Fries",
+                "Step 10 — Add Loaded Fries",
                 "POST",
                 f"{B}/snack/staff/{S}/add-snack",
-                '{\n  "snackName": "Loaded Fries",\n  "category": "MEALS",\n  "price": 8.50,\n  "quantity": 60,\n  "availabilityStatus": "AVAILABLE"\n}',
+                '{\n  "snackName": "Loaded Fries",\n  "category": "MEALS",\n  "price": 8.50,\n  "quantity": 60\n}',
             ),
             req(
-                "Step 9 — Add Nacho Chips",
+                "Step 11 — Add Nacho Chips",
                 "POST",
                 f"{B}/snack/staff/{S}/add-snack",
-                '{\n  "snackName": "Nacho Chips",\n  "category": "CHIPS",\n  "price": 5.00,\n  "quantity": 80,\n  "availabilityStatus": "AVAILABLE"\n}',
+                '{\n  "snackName": "Nacho Chips",\n  "category": "CHIPS",\n  "price": 5.00,\n  "quantity": 80\n}',
             ),
             req(
-                "Step 10 — List snacks → save snack IDs",
+                "Step 12 — List snacks → save snack IDs",
                 "GET",
                 f"{B}/snack/get-snacks",
                 tests=[
@@ -311,7 +346,7 @@ items.append(
             req(
                 "Step 2 — Staff assign GG Gold membership",
                 "POST",
-                f"{B}/membership/staff/{S}/add-membership",
+                f"{B}/membership/staff/{S}/user/{{customerId}}/add-membership",
                 MEMBERSHIP_BODY,
             ),
             req(
@@ -333,21 +368,19 @@ items.append(
             req(
                 "Step 2 — Book PC (balance)",
                 "POST",
-                f"{B}/reservation/create",
-                BOOK_BODY_BALANCE,
-                SAVE_RES_BALANCE,
+                BOOK_URL_DEVICE_BALANCE,
+                tests=SAVE_RES_BALANCE,
             ),
             req(
                 "Step 3 — Order snacks on reservation",
                 "POST",
-                f"{B}/snack-order/for-reservation/{{reservationBalanceId}}",
-                '{\n  "userId": {{customerId}},\n  "snackId": {{snackIdCoke}},\n  "quantity": 2\n}',
+                f"{B}/snack-order/reservation/{{reservationBalanceId}}/snack/{{snackIdCoke}}/quantity/2",
             ),
             req(
                 "Step 4 — Create coupon for Saud",
                 "POST",
-                f"{B}/coupon/staff/{S}/add-coupon/message/Enjoy-your-session",
-                '{\n  "couponCode": "SAUD-VISIT-20",\n  "userId": {{customerId}},\n  "discountPercentage": 20,\n  "minimumPurchase": 25.00,\n  "expirationDate": "2026-12-31",\n  "status": "ISSUED"\n}',
+                f"{B}/coupon/staff/{S}/user/{{customerId}}/add-coupon/message/Enjoy-your-session",
+                COUPON_BODY,
                 SAVE_COUPON,
             ),
             req(
@@ -388,9 +421,8 @@ items.append(
             req(
                 "Step 2 — Book PC (cash, pending)",
                 "POST",
-                f"{B}/reservation/create",
-                BOOK_BODY_CASH,
-                SAVE_RES_CASH,
+                BOOK_URL_DEVICE_CASH,
+                tests=SAVE_RES_CASH,
             ),
             req(
                 "Step 3 — Confirm cash payment at desk",
@@ -400,8 +432,7 @@ items.append(
             req(
                 "Step 4 — Order snack",
                 "POST",
-                f"{B}/snack-order/for-reservation/{{reservationCashId}}",
-                '{\n  "userId": {{customerId}},\n  "snackId": {{snackIdFries}},\n  "quantity": 1\n}',
+                f"{B}/snack-order/reservation/{{reservationCashId}}/snack/{{snackIdFries}}/quantity/1",
             ),
             req(
                 "Step 5 — End session",
@@ -427,9 +458,8 @@ items.append(
             req(
                 "Step 2 — Book VIP room (balance)",
                 "POST",
-                f"{B}/reservation/create",
-                BOOK_BODY_ROOM,
-                SAVE_RES_ROOM,
+                BOOK_URL_ROOM_BALANCE,
+                tests=SAVE_RES_ROOM,
             ),
             req(
                 "Step 3 — End session",
@@ -454,9 +484,8 @@ items.append(
             req(
                 "Step 1 — Order snack (no reservation)",
                 "POST",
-                f"{B}/snack-order/create",
-                '{\n  "userId": {{customerId}},\n  "snackId": {{snackIdChips}},\n  "quantity": 1\n}',
-                SAVE_SNACK_ORDER,
+                f"{B}/snack-order/user/{{customerId}}/snack/{{snackIdChips}}/quantity/1",
+                tests=SAVE_SNACK_ORDER,
             ),
             req("Step 2 — Check balance after snack", "GET", f"{B}/user/{{customerId}}/balance"),
         ],
@@ -473,9 +502,8 @@ items.append(
             req(
                 "Step 2 — Book PC (cash)",
                 "POST",
-                f"{B}/reservation/create",
-                BOOK_BODY_CASH,
-                SAVE_RES_CANCEL,
+                BOOK_URL_DEVICE_CASH,
+                tests=SAVE_RES_CANCEL,
             ),
             req(
                 "Step 3 — Cancel reservation",
@@ -501,8 +529,8 @@ items.append(
             req(
                 "Step 2 — Staff create coupon",
                 "POST",
-                f"{B}/coupon/staff/{S}/add-coupon/message/Welcome-back-Saud",
-                '{\n  "couponCode": "SAUD-DESK-15",\n  "userId": {{customerId}},\n  "discountPercentage": 15,\n  "minimumPurchase": 20.00,\n  "expirationDate": "2026-12-31",\n  "status": "ISSUED"\n}',
+                f"{B}/coupon/staff/{S}/user/{{customerId}}/add-coupon/message/Welcome-back-Saud",
+                '{\n  "couponCode": "SAUD-DESK-15",\n  "discountPercentage": 15,\n  "minimumPurchase": 20.00,\n  "expirationDate": "2026-12-31"\n}',
                 [
                     "const j = pm.response.json();",
                     "if (j.coupon) pm.collectionVariables.set('couponCodeDesk', j.coupon.couponCode);",
@@ -516,9 +544,8 @@ items.append(
             req(
                 "Step 4 — Book short session",
                 "POST",
-                f"{B}/reservation/create",
-                BOOK_BODY_BALANCE,
-                SAVE_RES_COUPON,
+                BOOK_URL_DEVICE_BALANCE,
+                tests=SAVE_RES_COUPON,
             ),
             req(
                 "Step 5 — Apply coupon on active session",
@@ -574,9 +601,8 @@ def loyalty_visit(n, var):
             req(
                 "Step 2 — Book & charge balance",
                 "POST",
-                f"{B}/reservation/create",
-                BOOK_BODY_BALANCE,
-                [
+                BOOK_URL_DEVICE_BALANCE,
+                tests=[
                     "const j = pm.response.json();",
                     f"if (j.reservation) pm.collectionVariables.set('reservationLoyalty{n}', String(j.reservation.id));",
                 ],
@@ -606,19 +632,22 @@ items.append(
 items.append(
     folder(
         "11 — FLOW: Staff & catalog queries",
-        "Read-only desk operations.",
+        "Read-only desk operations. Uses employee.id as staffUserId; adminId works too on staff routes.",
         [
-            req("Step 1 — All users", "GET", f"{B}/user/staff/{S}/get-users"),
-            req("Step 2 — All employees", "GET", f"{B}/employee/staff/{S}/get-employees"),
-            req("Step 3 — On-shift staff", "GET", f"{B}/employee/staff/{S}/on-shift"),
-            req("Step 4 — Device availability summary", "GET", f"{B}/device/availability/summary"),
-            req("Step 5 — Room availability summary", "GET", f"{B}/room/availability/summary"),
-            req("Step 6 — Active reservations", "GET", f"{B}/reservation/active"),
-            req("Step 7 — Saud active reservations", "GET", f"{B}/reservation/active/user/{{customerId}}"),
-            req("Step 8 — All reservations", "GET", f"{B}/reservation/staff/{S}/get-reservations"),
-            req("Step 9 — All coupons", "GET", f"{B}/coupon/staff/{S}/get-coupons"),
-            req("Step 10 — All memberships", "GET", f"{B}/membership/staff/{S}/get-memberships"),
-            req("Step 11 — All invoices", "GET", f"{B}/invoice/staff/{S}/get-invoices"),
+            req("Step 1 — All customers (users table)", "GET", f"{B}/user/staff/{S}/get-users"),
+            req("Step 2 — Desk lookup Saud", "GET", f"{B}/user/staff/{S}/desk-lookup/{{customerId}}"),
+            req("Step 3 — All employees", "GET", f"{B}/employee/staff/{S}/get-employees"),
+            req("Step 4 — List admins (admin auth)", "GET", f"{B}/admin/staff/{A}/get-admins"),
+            req("Step 5 — On-shift staff", "GET", f"{B}/employee/staff/{S}/on-shift"),
+            req("Step 6 — Device availability summary", "GET", f"{B}/device/availability/summary"),
+            req("Step 7 — Room availability summary", "GET", f"{B}/room/availability/summary"),
+            req("Step 8 — Active reservations", "GET", f"{B}/reservation/active"),
+            req("Step 9 — Saud active reservations", "GET", f"{B}/reservation/active/user/{{customerId}}"),
+            req("Step 10 — All reservations", "GET", f"{B}/reservation/staff/{S}/get-reservations"),
+            req("Step 11 — Desk check (balance visit)", "GET", f"{B}/reservation/staff/{S}/desk-check/{{reservationBalanceId}}"),
+            req("Step 12 — All coupons", "GET", f"{B}/coupon/staff/{S}/get-coupons"),
+            req("Step 13 — All memberships", "GET", f"{B}/membership/staff/{S}/get-memberships"),
+            req("Step 14 — All invoices", "GET", f"{B}/invoice/staff/{S}/get-invoices"),
         ],
     )
 )
@@ -637,22 +666,32 @@ items.append(
     )
 )
 
-OUT.write_text(json.dumps(collection, indent=2, ensure_ascii=False), encoding="utf-8")
+def write_outputs():
+    payload = json.dumps(collection, indent=2, ensure_ascii=False)
+    environment = {
+        "id": "gg-all-flows-env",
+        "name": "GG Gaming Lounge — All Flows (Local)",
+        "values": [
+            {"key": "baseUrl", "value": "http://localhost:8080", "enabled": True},
+            {"key": "customerEmail", "value": "swwdswwd124@gmail.com", "enabled": True},
+            {"key": "customerPhone", "value": "+966544110844", "enabled": True},
+            {"key": "customerUsername", "value": "saud_shafie", "enabled": True},
+            {"key": "customerPassword", "value": "Saud@Gaming2026", "enabled": True},
+            {"key": "adminId", "value": "1", "enabled": True},
+            {"key": "staffUserId", "value": "1", "enabled": True},
+            {"key": "customerId", "value": "", "enabled": True},
+        ],
+        "_postman_variable_scope": "environment",
+    }
+    env_payload = json.dumps(environment, indent=2)
+    for out in (OUT_REPO, OUT_DESKTOP):
+        out.parent.mkdir(parents=True, exist_ok=True)
+        out.write_text(payload, encoding="utf-8")
+        print(f"Wrote {out}")
+    for env in (ENV_REPO, ENV_DESKTOP):
+        env.parent.mkdir(parents=True, exist_ok=True)
+        env.write_text(env_payload, encoding="utf-8")
+        print(f"Wrote {env}")
 
-environment = {
-    "id": "gg-all-flows-env",
-    "name": "GG Gaming Lounge — All Flows (Local)",
-    "values": [
-        {"key": "baseUrl", "value": "http://localhost:8080", "enabled": True},
-        {"key": "customerEmail", "value": "swwdswwd124@gmail.com", "enabled": True},
-        {"key": "customerPhone", "value": "+966544110844", "enabled": True},
-        {"key": "customerUsername", "value": "saud_shafie", "enabled": True},
-        {"key": "customerPassword", "value": "Saud@Gaming2026", "enabled": True},
-        {"key": "staffUserId", "value": "1", "enabled": True},
-        {"key": "customerId", "value": "", "enabled": True},
-    ],
-    "_postman_variable_scope": "environment",
-}
-ENV.write_text(json.dumps(environment, indent=2), encoding="utf-8")
-print(f"Wrote {OUT}")
-print(f"Wrote {ENV}")
+
+write_outputs()

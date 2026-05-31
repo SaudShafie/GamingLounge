@@ -45,13 +45,11 @@ public class Coupon {
     @DecimalMin("0.0")
     private BigDecimal minimumPurchase;
 
-    // ISSUED = emailed; ACTIVE = valid; USED or EXPIRED = done.
+    // ISSUED = emailed; ACTIVE = valid; USED or EXPIRED = done (set by system only).
     @Column(
             columnDefinition = "varchar(20) not null",
             check = @CheckConstraint(
                     constraint = "status IN ('ISSUED','ACTIVE','EXPIRED','USED')"))
-    @NotNull
-    @Pattern(regexp = "^(ISSUED|ACTIVE|EXPIRED|USED)$")
     private String status;
 
     @Column(columnDefinition = "int")

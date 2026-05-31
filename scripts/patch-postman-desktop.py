@@ -3,12 +3,31 @@ import json
 import re
 from pathlib import Path
 
-COL = Path(r"C:\Users\swwds\Desktop\GamingLounge-All-Flows.postman_collection.json")
-ENV = Path(r"C:\Users\swwds\Desktop\GamingLounge-All-Flows.postman_environment.json")
+# Only fix single-brace placeholders; leave existing {{var}} unchanged.
+_VAR_BRACE = re.compile(r"(?<!\{)\{([a-zA-Z0-9_]+)\}(?!\})")
+
+ROOT = Path(__file__).resolve().parent.parent
+
+
+def _first_existing(*paths):
+    for p in paths:
+        if p.exists():
+            return p
+    return paths[0]
+
+
+COL = _first_existing(
+    ROOT / "postman" / "GamingLounge-All-Flows.postman_collection.json",
+    Path(r"C:\Users\swwds\Desktop\GamingLounge-All-Flows.postman_collection.json"),
+)
+ENV = _first_existing(
+    ROOT / "postman" / "GamingLounge-All-Flows.postman_environment.json",
+    Path(r"C:\Users\swwds\Desktop\GamingLounge-All-Flows.postman_environment.json"),
+)
 
 # Fix single-brace Postman vars in URLs (not JSON body fields)
 VARS = [
-    "adminUserId", "customerId", "deviceId", "roomId", "staffUserId",
+    "adminId", "customerId", "deviceId", "roomId", "staffUserId",
     "reservationBalanceId", "reservationCashId", "reservationRoomId",
     "reservationCancelId", "reservationCouponId",
     "reservationLoyalty1", "reservationLoyalty2", "reservationLoyalty3", "reservationLoyalty4",
@@ -18,9 +37,14 @@ VARS = [
 def fix_url(url: str) -> str:
     if not isinstance(url, str):
         return url
-    for v in VARS:
-        url = url.replace("{" + v + "}", "{{" + v + "}}")
-    return url
+
+    def repl(match: re.Match) -> str:
+        name = match.group(1)
+        if name in VARS:
+            return "{{" + name + "}}"
+        return match.group(0)
+
+    return _VAR_BRACE.sub(repl, url)
 
 
 def walk_items(items):
@@ -57,12 +81,10 @@ LOYALTY_VISIT_4 = {
             "name": "Step 2 — Book & charge balance",
             "request": {
                 "method": "POST",
-                "url": "{{baseUrl}}/api/v1/reservation/create",
-                "header": [{"key": "Content-Type", "value": "application/json"}],
-                "body": {
-                    "mode": "raw",
-                    "raw": '{\n  "userId": {{customerId}},\n  "deviceId": {{deviceId}},\n  "startTime": "{{startTime}}",\n  "endTime": "{{endTime}}",\n  "paymentMethod": "BALANCE_CREDIT"\n}',
-                },
+                "url": (
+                    "{{baseUrl}}/api/v1/reservation/user/{{customerId}}/device/{{deviceId}}"
+                    "?startTime={{startTime}}&endTime={{endTime}}&paymentMethod=BALANCE_CREDIT"
+                ),
             },
             "event": [{
                 "listen": "test",
@@ -206,7 +228,7 @@ def main():
         {"key": "reservationBalanceId", "value": "", "enabled": True},
         {"key": "deviceId", "value": "1", "enabled": True},
         {"key": "roomId", "value": "1", "enabled": True},
-        {"key": "adminUserId", "value": "1", "enabled": True},
+        {"key": "adminId", "value": "1", "enabled": True},
     ]:
         if entry["key"] not in env_keys:
             env["values"].append(entry)

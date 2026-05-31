@@ -30,9 +30,10 @@ public class MembershipService {
         return memberships;
     }
 
-    public void addMembership(Integer staffUserId, Membership membership) {
+    public void addMembership(Integer staffUserId, Integer userId, Membership membership) {
         userService.requireEmployeeOrAdmin(staffUserId);
-        userService.findUserById(membership.getUserId());
+        userService.findUserById(userId);
+        membership.setUserId(userId);
         applyMembershipDates(membership);
         ensureCoversToday(membership);
         membershipRepository.save(membership);
@@ -47,19 +48,19 @@ public class MembershipService {
         membershipRepository.delete(membership);
     }
 
-    public void updateMembership(Integer id, Integer staffUserId, Membership membership) {
+    public void updateMembership(Integer id, Integer staffUserId, Integer userId, Membership membership) {
         userService.requireEmployeeOrAdmin(staffUserId);
         Membership existing = membershipRepository.findMembershipById(id);
         if (existing == null) {
             throw new ApiException("Membership not found");
         }
-        userService.findUserById(membership.getUserId());
+        userService.findUserById(userId);
         existing.setMembershipName(membership.getMembershipName());
         existing.setPrice(membership.getPrice());
         existing.setDurationInDays(membership.getDurationInDays());
         existing.setDiscountPercentage(membership.getDiscountPercentage());
         existing.setRewardPoints(membership.getRewardPoints());
-        existing.setUserId(membership.getUserId());
+        existing.setUserId(userId);
         if (membership.getStartDate() != null) {
             existing.setStartDate(membership.getStartDate());
         }

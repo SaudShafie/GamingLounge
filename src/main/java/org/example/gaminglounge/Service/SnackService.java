@@ -28,6 +28,7 @@ public class SnackService {
 
     public void addSnack(Integer staffUserId, Snack snack) {
         userService.requireEmployeeOrAdmin(staffUserId);
+        applyAvailabilityFromStock(snack);
         snackRepository.save(snack);
     }
 
@@ -50,8 +51,13 @@ public class SnackService {
         existing.setCategory(snack.getCategory());
         existing.setPrice(snack.getPrice());
         existing.setQuantity(snack.getQuantity());
-        existing.setAvailabilityStatus(snack.getAvailabilityStatus());
+        applyAvailabilityFromStock(existing);
         snackRepository.save(existing);
+    }
+
+    private static void applyAvailabilityFromStock(Snack snack) {
+        int qty = snack.getQuantity() != null ? snack.getQuantity() : 0;
+        snack.setAvailabilityStatus(qty <= 0 ? "OUT_OF_STOCK" : "AVAILABLE");
     }
 
     public Snack findSnackById(Integer id) {

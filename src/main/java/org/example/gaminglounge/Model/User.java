@@ -68,14 +68,6 @@ public class User {
     @Min(0)
     private Integer loyaltyPoints;
 
-    @Column(
-            columnDefinition = "varchar(20) not null",
-            check = @CheckConstraint(
-                    constraint = "role IN ('CUSTOMER','EMPLOYEE','ADMIN')"))
-    @NotNull
-    @Pattern(regexp = "^(CUSTOMER|EMPLOYEE|ADMIN)$")
-    private String role;
-
     @Column(columnDefinition = "datetime not null")
     @NotNull
     private LocalDateTime createdAt;

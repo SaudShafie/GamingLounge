@@ -61,6 +61,5 @@ public class Membership {
     private LocalDate endDate;
 
     @Column(columnDefinition = "int not null")
-    @NotNull
     private Integer userId;
 }

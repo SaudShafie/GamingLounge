@@ -9,7 +9,6 @@ import org.example.gaminglounge.Service.CouponService;
 import org.example.gaminglounge.Service.ReservationService;
 import org.springframework.http.ResponseEntity;
 import org.springframework.util.StringUtils;
-import org.springframework.validation.Errors;
 import org.springframework.web.bind.annotation.*;
 
 // Staff coupons: create, email, then redeem at the desk.
@@ -32,14 +31,16 @@ public class CouponController {
     }
 
     @PostMapping({
-        "/staff/{staffUserId}/add-coupon",
-        "/staff/{staffUserId}/add-coupon/message/{message}"
+        "/staff/{staffUserId}/user/{userId}/add-coupon",
+        "/staff/{staffUserId}/user/{userId}/add-coupon/message/{message}"
     })
     public ResponseEntity<?> add(
             @PathVariable Integer staffUserId,
+            @PathVariable Integer userId,
             @PathVariable(required = false) String message,
             @RequestBody @Valid Coupon coupon) {
-        return ResponseEntity.status(200).body(couponService.createCouponForUser(staffUserId, coupon, message));
+        return ResponseEntity.status(200)
+                .body(couponService.createCouponForUser(staffUserId, userId, coupon, message));
     }
 
     @PutMapping("/staff/{staffUserId}/redeem/{couponCode}/reservation/{reservationId}")
@@ -63,12 +64,13 @@ public class CouponController {
         return ResponseEntity.status(200).body(couponService.redeemSnackVoucher(staffUserId, couponCode));
     }
 
-    @PutMapping("/{id}/staff/{staffUserId}")
+    @PutMapping("/{id}/user/{userId}/staff/{staffUserId}")
     public ResponseEntity<?> update(
             @PathVariable Integer id,
+            @PathVariable Integer userId,
             @PathVariable Integer staffUserId,
             @RequestBody @Valid Coupon coupon) {
-        couponService.updateCoupon(id, staffUserId, coupon);
+        couponService.updateCoupon(id, staffUserId, userId, coupon);
         return ResponseEntity.status(200).body(new ApiResponse("Coupon is updated"));
     }
 

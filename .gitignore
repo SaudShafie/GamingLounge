@@ -5,6 +5,8 @@ run-dev.cmd
 
 src/main/resources/application-local.properties
 
+postman/README.md
+
 target/
 .mvn/wrapper/maven-wrapper.jar
 !**/src/main/**/target/

@@ -1,12 +1,15 @@
 from pathlib import Path
 import json
 
-p = Path(r"C:\Users\swwds\Desktop\GamingLounge-All-Flows.postman_collection.json")
+ROOT = Path(__file__).resolve().parent.parent
+p = ROOT / "postman" / "GamingLounge-All-Flows.postman_collection.json"
+if not p.exists():
+    p = Path(r"C:\Users\swwds\Desktop\GamingLounge-All-Flows.postman_collection.json")
 col = json.loads(p.read_text(encoding="utf-8"))
 
 PREREQ = {
-    "reservationBalanceId": "Run folder 3 step 2 (POST /reservation/create) first.",
-    "reservationCashId": "Run folder 4 step 2 (POST /reservation/create cash) first.",
+    "reservationBalanceId": "Run folder 3 step 2 (POST /reservation/user/.../device/...) first.",
+    "reservationCashId": "Run folder 4 step 2 (POST /reservation/user/.../device/... cash) first.",
     "reservationRoomId": "Run folder 5 step 2 first.",
     "reservationCouponId": "Run folder 8 step 4 first.",
     "reservationLoyalty1": "Run folder 10.1 step 2 first.",

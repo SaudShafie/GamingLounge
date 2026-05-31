@@ -3,10 +3,11 @@ package org.example.gaminglounge.Controller;
 import lombok.RequiredArgsConstructor;
 import org.example.gaminglounge.Api.ApiResponse;
 import org.example.gaminglounge.Service.ReservationService;
+import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
-import java.util.Map;
+import java.time.LocalDateTime;
 
 @RestController
 @RequestMapping("/api/v1/reservation")
@@ -41,9 +42,28 @@ public class ReservationController {
         return ResponseEntity.status(200).body(reservationService.getDeskCheck(staffUserId, reservationId));
     }
 
-    @PostMapping("/create")
-    public ResponseEntity<?> create(@RequestBody Map<String, Object> request) {
-        return ResponseEntity.status(200).body(reservationService.createReservation(request));
+    @PostMapping("/user/{userId}/device/{deviceId}")
+    public ResponseEntity<?> createDeviceBooking(
+            @PathVariable Integer userId,
+            @PathVariable Integer deviceId,
+            @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) LocalDateTime startTime,
+            @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) LocalDateTime endTime,
+            @RequestParam String paymentMethod) {
+        return ResponseEntity.status(200)
+                .body(reservationService.createReservation(
+                        userId, deviceId, null, startTime, endTime, paymentMethod));
+    }
+
+    @PostMapping("/user/{userId}/room/{roomId}")
+    public ResponseEntity<?> createRoomBooking(
+            @PathVariable Integer userId,
+            @PathVariable Integer roomId,
+            @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) LocalDateTime startTime,
+            @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) LocalDateTime endTime,
+            @RequestParam String paymentMethod) {
+        return ResponseEntity.status(200)
+                .body(reservationService.createReservation(
+                        userId, null, roomId, startTime, endTime, paymentMethod));
     }
 
     @PutMapping("/{id}/confirm-cash-payment/staff/{staffUserId}")

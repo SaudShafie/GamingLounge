@@ -53,11 +53,8 @@ public class SnackOrderService {
         return snackOrderRepository.findByReservationId(reservationId);
     }
 
-    public Map<String, Object> createSnackOrder(Map<String, Object> request) {
-        Integer userId = requireInteger(request, "userId");
-        Integer snackId = requireInteger(request, "snackId");
-        Integer quantity = requireInteger(request, "quantity");
-        Integer reservationId = optionalInteger(request, "reservationId");
+    public Map<String, Object> createSnackOrder(
+            Integer userId, Integer snackId, Integer quantity, Integer reservationId) {
 
         userService.findUserById(userId);
         Snack snack = snackService.findSnackById(snackId);
@@ -101,13 +98,10 @@ public class SnackOrderService {
         return result;
     }
 
-    public Map<String, Object> createForReservation(Integer reservationId, Map<String, Object> request) {
-        request.put("reservationId", reservationId);
-        if (!request.containsKey("userId")) {
-            Reservation reservation = reservationService.findReservationById(reservationId);
-            request.put("userId", reservation.getUserId());
-        }
-        return createSnackOrder(request);
+    public Map<String, Object> createForReservation(
+            Integer reservationId, Integer snackId, Integer quantity) {
+        Reservation reservation = reservationService.findReservationById(reservationId);
+        return createSnackOrder(reservation.getUserId(), snackId, quantity, reservationId);
     }
 
     public void deleteSnackOrder(Integer id, Integer staffUserId) {
@@ -175,28 +169,5 @@ public class SnackOrderService {
 
     static String formatMoney(BigDecimal amount) {
         return "$" + (amount != null ? amount.setScale(2, RoundingMode.HALF_UP) : BigDecimal.ZERO);
-    }
-
-    private static Integer requireInteger(Map<String, Object> request, String key) {
-        Object value = request.get(key);
-        if (value == null) {
-            throw new ApiException("Missing required field: " + key);
-        }
-        if (value instanceof Number number) {
-            return number.intValue();
-        }
-        try {
-            return Integer.parseInt(value.toString());
-        } catch (NumberFormatException ex) {
-            throw new ApiException("Invalid integer for field: " + key);
-        }
-    }
-
-    private static Integer optionalInteger(Map<String, Object> request, String key) {
-        Object value = request.get(key);
-        if (value == null) {
-            return null;
-        }
-        return requireInteger(request, key);
     }
 }

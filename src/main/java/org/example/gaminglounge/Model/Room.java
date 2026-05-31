@@ -46,7 +46,5 @@ public class Room {
             columnDefinition = "varchar(20) not null",
             check = @CheckConstraint(
                     constraint = "status IN ('AVAILABLE','RESERVED','OCCUPIED')"))
-    @NotNull
-    @Pattern(regexp = "^(AVAILABLE|RESERVED|OCCUPIED)$")
     private String status;
 }

@@ -57,13 +57,14 @@ public class ReservationService {
         return reservationRepository.findByUserIdAndReservationStatus(userId, "ACTIVE");
     }
 
-    public Map<String, Object> createReservation(Map<String, Object> request) {
-        Integer userId = requireInteger(request, "userId");
-        LocalDateTime startTime = requireDateTime(request, "startTime");
-        LocalDateTime endTime = requireDateTime(request, "endTime");
-        Integer deviceId = optionalInteger(request, "deviceId");
-        Integer roomId = optionalInteger(request, "roomId");
-        String paymentMethod = requireString(request, "paymentMethod").toUpperCase();
+    public Map<String, Object> createReservation(
+            Integer userId,
+            Integer deviceId,
+            Integer roomId,
+            LocalDateTime startTime,
+            LocalDateTime endTime,
+            String paymentMethod) {
+        paymentMethod = paymentMethod.toUpperCase();
 
         validatePaymentMethod(paymentMethod);
         User user = userService.findUserById(userId);
@@ -203,7 +204,7 @@ public class ReservationService {
 
         reservation.setReservationStatus("ACTIVE");
         employeeService
-                .resolveEmployeeIdForUser(staffUserId)
+                .resolveEmployeeIdForStaff(staffUserId)
                 .ifPresent(reservation::setCashConfirmedByEmployeeId);
         reservationRepository.save(reservation);
         markOccupied(reservation.getDeviceId(), reservation.getRoomId());
@@ -298,7 +299,7 @@ public class ReservationService {
         reservation.setSubtotalPrice(subtotal);
         reservation.setTotalPrice(totalPrice);
         reservation.setReservationStatus("FINISHED");
-        employeeService.resolveEmployeeIdForUser(staffUserId).ifPresent(reservation::setEndedByEmployeeId);
+        employeeService.resolveEmployeeIdForStaff(staffUserId).ifPresent(reservation::setEndedByEmployeeId);
         reservation = reservationRepository.save(reservation);
 
         userService.addToTotalSpent(reservation.getUserId(), totalPrice);
@@ -337,7 +338,7 @@ public class ReservationService {
 
         markAvailable(reservation.getDeviceId(), reservation.getRoomId());
         reservation.setReservationStatus("CANCELLED");
-        employeeService.resolveEmployeeIdForUser(staffUserId).ifPresent(reservation::setCancelledByEmployeeId);
+        employeeService.resolveEmployeeIdForStaff(staffUserId).ifPresent(reservation::setCancelledByEmployeeId);
         return reservationRepository.save(reservation);
     }
 
@@ -550,56 +551,6 @@ public class ReservationService {
             throw new ApiException("Payment not found for reservation.");
         }
         return payment;
-    }
-
-    private static Integer requireInteger(Map<String, Object> request, String key) {
-        Object value = request.get(key);
-        if (value == null) {
-            throw new ApiException("Missing required field: " + key);
-        }
-        if (value instanceof Number number) {
-            return number.intValue();
-        }
-        try {
-            return Integer.parseInt(value.toString());
-        } catch (NumberFormatException ex) {
-            throw new ApiException("Invalid integer for field: " + key);
-        }
-    }
-
-    private static Integer optionalInteger(Map<String, Object> request, String key) {
-        Object value = request.get(key);
-        if (value == null) {
-            return null;
-        }
-        if (value instanceof Number number) {
-            return number.intValue();
-        }
-        try {
-            return Integer.parseInt(value.toString());
-        } catch (NumberFormatException ex) {
-            throw new ApiException("Invalid integer for field: " + key);
-        }
-    }
-
-    private static String requireString(Map<String, Object> request, String key) {
-        Object value = request.get(key);
-        if (value == null || value.toString().isBlank()) {
-            throw new ApiException("Missing required field: " + key);
-        }
-        return value.toString().trim();
-    }
-
-    private static LocalDateTime requireDateTime(Map<String, Object> request, String key) {
-        Object value = request.get(key);
-        if (value == null) {
-            throw new ApiException("Missing required field: " + key);
-        }
-        try {
-            return LocalDateTime.parse(value.toString());
-        } catch (Exception ex) {
-            throw new ApiException("Invalid datetime for field: " + key + ". Use ISO-8601 format.");
-        }
     }
 
     // Before end/coupon: staff auth + what actions are allowed on this reservation.

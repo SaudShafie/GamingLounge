@@ -28,6 +28,7 @@ public class DeviceService {
 
     public void addDevice(Integer staffUserId, Device device) {
         userService.requireEmployeeOrAdmin(staffUserId);
+        device.setStatus("AVAILABLE");
         deviceRepository.save(device);
     }
 
@@ -50,7 +51,6 @@ public class DeviceService {
         existing.setDeviceType(device.getDeviceType());
         existing.setSpecs(device.getSpecs());
         existing.setHourlyPrice(device.getHourlyPrice());
-        existing.setStatus(device.getStatus());
         deviceRepository.save(existing);
     }
 

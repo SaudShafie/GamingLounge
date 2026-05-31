@@ -14,8 +14,6 @@ import java.util.Set;
 public class PaymentService {
 
     private static final Set<String> PAYMENT_METHODS = Set.of("CASH", "BALANCE_CREDIT");
-    private static final Set<String> PAYMENT_STATUSES = Set.of("PAID", "PENDING", "FAILED");
-
     private final PaymentRepository paymentRepository;
     private final ReservationService reservationService;
     private final UserService userService;
@@ -35,6 +33,7 @@ public class PaymentService {
 
     public void addPayment(Payment payment) {
         validatePayment(payment);
+        applyDefaultPaymentStatus(payment);
         reservationService.findReservationById(payment.getReservationId());
         userService.findUserById(payment.getUserId());
         paymentRepository.save(payment);
@@ -58,7 +57,6 @@ public class PaymentService {
         userService.findUserById(payment.getUserId());
         existing.setAmount(payment.getAmount());
         existing.setPaymentMethod(payment.getPaymentMethod());
-        existing.setPaymentStatus(payment.getPaymentStatus());
         existing.setTransactionDate(payment.getTransactionDate());
         existing.setReservationId(payment.getReservationId());
         existing.setUserId(payment.getUserId());
@@ -88,10 +86,12 @@ public class PaymentService {
             throw new ApiException("Invalid payment method. Use CASH or BALANCE_CREDIT.");
         }
         payment.setPaymentMethod(payment.getPaymentMethod().toUpperCase());
-        if (payment.getPaymentStatus() == null
-                || !PAYMENT_STATUSES.contains(payment.getPaymentStatus().toUpperCase())) {
-            throw new ApiException("Invalid payment status. Use PAID, PENDING, or FAILED.");
+    }
+
+    // Payment status is owned by reservation/cash-confirm flows, not request bodies.
+    public static void applyDefaultPaymentStatus(Payment payment) {
+        if (payment.getPaymentStatus() == null || payment.getPaymentStatus().isBlank()) {
+            payment.setPaymentStatus("PENDING");
         }
-        payment.setPaymentStatus(payment.getPaymentStatus().toUpperCase());
     }
 }

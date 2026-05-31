@@ -46,12 +46,11 @@ public class CouponService {
     }
 
     // Staff makes a coupon, emails it; desk redeem turns it ACTIVE.
-    public Map<String, Object> createCouponForUser(Integer staffUserId, Coupon coupon, String message) {
+    public Map<String, Object> createCouponForUser(
+            Integer staffUserId, Integer userId, Coupon coupon, String message) {
         userService.requireEmployeeOrAdmin(staffUserId);
-        if (coupon.getUserId() == null) {
-            throw new ApiException("userId is required — assign the coupon to a customer.");
-        }
-        User user = userService.findUserById(coupon.getUserId());
+        User user = userService.findUserById(userId);
+        coupon.setUserId(userId);
         if (coupon.getDiscountPercentage() == null) {
             throw new ApiException("discountPercentage is required.");
         }
@@ -143,15 +142,15 @@ public class CouponService {
         couponRepository.delete(coupon);
     }
 
-    public void updateCoupon(Integer id, Integer staffUserId, Coupon coupon) {
+    public void updateCoupon(Integer id, Integer staffUserId, Integer userId, Coupon coupon) {
         userService.requireEmployeeOrAdmin(staffUserId);
+        userService.findUserById(userId);
         Coupon existing = requireCoupon(id);
         existing.setCouponCode(coupon.getCouponCode());
         existing.setDiscountPercentage(coupon.getDiscountPercentage());
         existing.setExpirationDate(coupon.getExpirationDate());
         existing.setMinimumPurchase(coupon.getMinimumPurchase());
-        existing.setStatus(coupon.getStatus());
-        existing.setUserId(coupon.getUserId());
+        existing.setUserId(userId);
         couponRepository.save(existing);
     }
 

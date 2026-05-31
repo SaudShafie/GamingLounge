@@ -2,12 +2,14 @@ package org.example.gaminglounge.Service;
 
 import lombok.RequiredArgsConstructor;
 import org.example.gaminglounge.Api.ApiException;
+import org.example.gaminglounge.Model.Admin;
 import org.example.gaminglounge.Model.Coupon;
 import org.example.gaminglounge.Model.Employee;
 import org.example.gaminglounge.Model.Membership;
 import org.example.gaminglounge.Model.Payment;
 import org.example.gaminglounge.Model.Reservation;
 import org.example.gaminglounge.Model.User;
+import org.example.gaminglounge.Repository.AdminRepository;
 import org.example.gaminglounge.Repository.CouponRepository;
 import org.example.gaminglounge.Repository.EmployeeRepository;
 import org.example.gaminglounge.Repository.MembershipRepository;
@@ -37,7 +39,9 @@ public class UserService {
             DateTimeFormatter.ofPattern("EEE, MMM d yyyy 'at' h:mm a", Locale.ENGLISH);
 
     private final UserRepository userRepository;
+    private final AdminRepository adminRepository;
     private final EmployeeRepository employeeRepository;
+    private final StaffAuthService staffAuthService;
     private final ReservationRepository reservationRepository;
     private final MembershipRepository membershipRepository;
     private final CouponRepository couponRepository;
@@ -56,18 +60,25 @@ public class UserService {
 
     public List<User> getUsers(Integer staffUserId) {
         requireEmployeeOrAdmin(staffUserId);
-        List<User> users = userRepository.findAll();
-        if (users.isEmpty()) {
+        List<User> customers = userRepository.findAll();
+        if (customers.isEmpty()) {
             throw new ApiException("Users not found");
         }
-        return users;
+        return customers;
     }
 
     public void addUser(User user) {
         if (user.getBalance() == null) {
             user.setBalance(BigDecimal.ZERO);
         }
+        if (user.getTotalSpent() == null) {
+            user.setTotalSpent(BigDecimal.ZERO);
+        }
+        if (user.getCreatedAt() == null) {
+            user.setCreatedAt(LocalDateTime.now());
+        }
         user.setLoyaltyPoints(0);
+        assertCustomerLoginUnique(user.getUsername(), user.getEmail(), null);
         userRepository.save(user);
     }
 
@@ -92,7 +103,7 @@ public class UserService {
         existing.setPassword(user.getPassword());
         existing.setTotalSpent(user.getTotalSpent());
         existing.setBalance(user.getBalance());
-        existing.setRole(user.getRole());
+        assertCustomerLoginUnique(user.getUsername(), user.getEmail(), existing.getId());
         userRepository.save(existing);
     }
 
@@ -133,55 +144,33 @@ public class UserService {
         return user;
     }
 
-    public void requireEmployeeOrAdmin(Integer userId) {
-        if (userId == null) {
-            throw new ApiException("staffUserId is required (employee or admin user id).");
-        }
-        User user = findUserById(userId);
-        String role = user.getRole();
-        if (!"EMPLOYEE".equals(role) && !"ADMIN".equals(role)) {
-            throw new ApiException("Only employees or admins can perform this action.");
-        }
-        if ("ADMIN".equals(role)) {
-            return;
-        }
-        Employee employee = employeeRepository.findByUserId(userId);
-        if (employee == null) {
-            throw new ApiException(
-                    "This account has no employee profile. Ask an admin to hire you via POST /employee/add-employee.");
-        }
-        if (!"ACTIVE".equals(employee.getStatus())) {
-            throw new ApiException("Employee profile is not active.");
-        }
+    public void requireEmployeeOrAdmin(Integer staffId) {
+        staffAuthService.requireStaff(staffId);
     }
 
-    // Login account when hiring staff.
-    public User createStaffUser(String username, String password, Employee employee) {
-        if (userRepository.findUserByUsername(username) != null) {
+    public void requireAdmin(Integer adminId) {
+        staffAuthService.requireAdmin(adminId);
+    }
+
+    public void requireStaff(Integer staffId) {
+        staffAuthService.requireStaff(staffId);
+    }
+
+    private void assertCustomerLoginUnique(String username, String email, Integer excludeUserId) {
+        User byUsername = userRepository.findUserByUsername(username);
+        if (byUsername != null && (excludeUserId == null || !excludeUserId.equals(byUsername.getId()))) {
             throw new ApiException("Username already taken.");
         }
-        if (userRepository.findUserByEmail(employee.getEmail()) != null) {
-            throw new ApiException("Email already registered as a user.");
+        if (employeeRepository.existsByUsername(username) || adminRepository.existsByUsername(username)) {
+            throw new ApiException("Username already taken.");
         }
-        User user = new User();
-        user.setUsername(username);
-        user.setEmail(employee.getEmail());
-        user.setPhoneNumber(employee.getPhoneNumber());
-        user.setPassword(password);
-        user.setRole(employee.getRole());
-        user.setTotalSpent(BigDecimal.ZERO);
-        user.setBalance(BigDecimal.ZERO);
-        user.setLoyaltyPoints(0);
-        user.setCreatedAt(LocalDateTime.now());
-        return userRepository.save(user);
-    }
-
-    public void syncStaffContactFromEmployee(Employee employee) {
-        User user = findUserById(employee.getUserId());
-        user.setEmail(employee.getEmail());
-        user.setPhoneNumber(employee.getPhoneNumber());
-        user.setRole(employee.getRole());
-        userRepository.save(user);
+        User byEmail = userRepository.findUserByEmail(email);
+        if (byEmail != null && (excludeUserId == null || !excludeUserId.equals(byEmail.getId()))) {
+            throw new ApiException("Email already registered.");
+        }
+        if (employeeRepository.existsByEmail(email) || adminRepository.existsByEmail(email)) {
+            throw new ApiException("Email already registered.");
+        }
     }
 
     public User findUserByUsername(String username) {

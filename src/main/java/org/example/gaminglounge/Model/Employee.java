@@ -1,5 +1,6 @@
 package org.example.gaminglounge.Model;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.persistence.*;
 import jakarta.validation.constraints.*;
 import lombok.AllArgsConstructor;
@@ -14,10 +15,26 @@ import java.time.LocalTime;
 @AllArgsConstructor
 @Entity
 @NoArgsConstructor
+@Table(name = "employee")
 public class Employee {
+
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Integer id;
+
+    @Column(
+            columnDefinition = "varchar(50) not null unique",
+            check = @CheckConstraint(constraint = "char_length(username) >= 4"))
+    @NotEmpty
+    @Size(min = 4, max = 50)
+    @Pattern(regexp = "^[a-zA-Z0-9_]+$")
+    private String username;
+
+    @JsonIgnore
+    @Column(columnDefinition = "varchar(100) not null")
+    @NotEmpty
+    @Size(min = 6, max = 100)
+    private String password;
 
     @Column(columnDefinition = "varchar(100) not null")
     @NotEmpty
@@ -43,22 +60,9 @@ public class Employee {
     @Positive
     private BigDecimal salary;
 
-    // Links to the staff login user.
-    @Column(columnDefinition = "int unique")
-    private Integer userId;
-
-    @Column(
-            columnDefinition = "varchar(20) not null",
-            check = @CheckConstraint(constraint = "role IN ('EMPLOYEE','ADMIN')"))
-    @NotNull
-    @Pattern(regexp = "^(EMPLOYEE|ADMIN)$")
-    private String role;
-
     @Column(
             columnDefinition = "varchar(20) not null default 'ACTIVE'",
             check = @CheckConstraint(constraint = "status IN ('ACTIVE','TERMINATED')"))
-    @NotNull
-    @Pattern(regexp = "^(ACTIVE|TERMINATED)$")
     private String status;
 
     @Column(columnDefinition = "time not null")
